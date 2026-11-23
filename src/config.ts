@@ -17,4 +17,5 @@ export const SEND_ONLY_ACCOUNTS: string[] = JSON.parse(
 )
 // Edit pesan dari HP bisnis ke webhook arsip; mati secara default karena endpoint arsip
 // nusawachannel (/api/messages) menyimpannya sebagai pesan baru.
-export const ARCHIVE_FORWARD_EDITS = process.env.ARCHIVE_FORWARD_EDITS === 'true'
+export const ARCHIVE_FORWARD_EDITS =
+  process.env.ARCHIVE_FORWARD_EDITS === 'true'
