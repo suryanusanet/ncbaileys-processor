@@ -104,8 +104,9 @@ async function consumeMessages() {
           const waId = !isGroupConversation
             ? waMessage.key.remoteJid.endsWith('@s.whatsapp.net')
               ? waMessage.key.remoteJid.replace('@s.whatsapp.net', '')
-              : waMessage.key.remoteJidAlt.replace('@s.whatsapp.net', '')
+              : (waMessage.key.remoteJidAlt ? waMessage.key.remoteJidAlt.replace('@s.whatsapp.net', '') : '')
             : waMessage.key.remoteJid
+	  if (!waId) continue
           if (waMessage.key.fromMe) {
             const archiveWebhook = JSON.parse(ARCHIVE_WEBHOOK_CONFIG)
             const archiveMessage = JSON.parse(ARCHIVE_MESSAGE_TEMPLATE)
@@ -142,7 +143,7 @@ async function consumeMessages() {
                 'contextInfo' in waMessage.message.extendedTextMessage &&
                 'stanzaId' in waMessage.message.extendedTextMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.extendedTextMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -163,7 +164,7 @@ async function consumeMessages() {
                 'contextInfo' in waMessage.message.locationMessage &&
                 'stanzaId' in waMessage.message.locationMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.locationMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -196,7 +197,7 @@ async function consumeMessages() {
                 'contextInfo' in waMessage.message.contactMessage &&
                 'stanzaId' in waMessage.message.contactMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.contactMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -220,7 +221,7 @@ async function consumeMessages() {
                 'contextInfo' in waMessage.message.imageMessage &&
                 'stanzaId' in waMessage.message.imageMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.imageMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -244,7 +245,7 @@ async function consumeMessages() {
                 'contextInfo' in waMessage.message.videoMessage &&
                 'stanzaId' in waMessage.message.videoMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.videoMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -280,7 +281,7 @@ async function consumeMessages() {
                 'stanzaId' in
                   waMessage.message.documentWithCaptionMessage.contextInfo
               ) {
-                const { stanzaId, participant, participantAlt } =
+                const { stanzaId, participant, participantAlt = '' } =
                   waMessage.message.documentWithCaptionMessage.contextInfo
                 archiveMessage.context = {
                   from: participant.endsWith('@s.whatsapp.net')
@@ -310,7 +311,7 @@ async function consumeMessages() {
                   : waMessage.key.participantAlt.replace('@s.whatsapp.net', '')
                 : waMessage.participant.endsWith('@s.whatsapp.net')
                   ? waMessage.participant.replace('@s.whatsapp.net', '')
-                  : waMessage.participantAlt.replace('@s.whatsapp.net', ''),
+                  : '',
             }
           } else {
             wabaMessage.entry[0].changes[0].value.contacts[0].profile.name =
@@ -344,7 +345,7 @@ async function consumeMessages() {
               'contextInfo' in waMessage.message.extendedTextMessage &&
               'stanzaId' in waMessage.message.extendedTextMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.extendedTextMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
@@ -365,7 +366,7 @@ async function consumeMessages() {
               'contextInfo' in waMessage.message.locationMessage &&
               'stanzaId' in waMessage.message.locationMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.locationMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
@@ -407,7 +408,7 @@ async function consumeMessages() {
               'contextInfo' in waMessage.message.contactMessage &&
               'stanzaId' in waMessage.message.contactMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.contactMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
@@ -431,7 +432,7 @@ async function consumeMessages() {
               'contextInfo' in waMessage.message.imageMessage &&
               'stanzaId' in waMessage.message.imageMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.imageMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
@@ -455,7 +456,7 @@ async function consumeMessages() {
               'contextInfo' in waMessage.message.videoMessage &&
               'stanzaId' in waMessage.message.videoMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.videoMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
@@ -491,7 +492,7 @@ async function consumeMessages() {
               'stanzaId' in
                 waMessage.message.documentWithCaptionMessage.contextInfo
             ) {
-              const { stanzaId, participant, participantAlt } =
+              const { stanzaId, participant, participantAlt = '' } =
                 waMessage.message.documentWithCaptionMessage.contextInfo
               wabaMessage.entry[0].changes[0].value.messages[0].context = {
                 from: participant.endsWith('@s.whatsapp.net')
