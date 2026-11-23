@@ -654,7 +654,7 @@ async function forwardStatuses(
       status: STATUS_NAMES[u.status],
       timestamp: `${u.timestamp ?? Math.floor(Date.now() / 1000)}`,
       recipient_id: `${u.remoteJidAlt || u.remoteJid || ''}`.replace(
-        /@.*$/,
+        /[:@].*$/,
         '',
       ),
     }))
