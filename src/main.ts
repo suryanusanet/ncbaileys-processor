@@ -11,6 +11,8 @@ import {
   NATS_TOKEN,
   WABA_MESSAGE_TEMPLATE,
   WABA_WEBHOOK_CONFIG,
+  ARCHIVE_FORWARD_EDITS,
+  SEND_ONLY_ACCOUNTS,
 } from './config'
 
 const sc = StringCodec()
@@ -71,6 +73,10 @@ async function consumeMessages() {
             continue
           }
           const data = JSON.parse(sc.decode(message.data))
+          if (eventType === 'messages_updated') {
+            await forwardStatuses(account, data, webhookUrl, webhookSecret)
+            continue
+          }
           if (eventType !== 'messages_received') {
             console.log('unknown event', message.subject)
             continue
@@ -78,6 +84,9 @@ async function consumeMessages() {
           for (const waMessage of data.messages) {
             try {
               if (waMessage.key.fromMe && waMessage.status === 'PENDING') {
+                continue
+              }
+              if (!waMessage.key.fromMe && SEND_ONLY_ACCOUNTS.includes(account)) {
                 continue
               }
               if (waMessage.key.remoteJid == 'status@broadcast') {
@@ -118,6 +127,9 @@ async function consumeMessages() {
                 const archiveWebhook = JSON.parse(ARCHIVE_WEBHOOK_CONFIG)
                 const archiveMessage = JSON.parse(ARCHIVE_MESSAGE_TEMPLATE)
                 if (!(account in archiveWebhook)) {
+                  continue
+                }
+                if (editedMessage && !ARCHIVE_FORWARD_EDITS) {
                   continue
                 }
                 archiveMessage.id = waMessage.key.id
@@ -558,6 +570,65 @@ async function consumeMessages() {
     // proses yang tetap hidup tanpa mengonsumsi pesan tidak terdeteksi pm2; keluar agar di-restart
     process.exit(1)
   }
+}
+
+// Status pesan keluar (Baileys messages.update) dalam format webhook statuses WhatsApp Cloud API.
+const STATUS_NAMES: Record<number, string> = {
+  0: 'failed',
+  2: 'sent',
+  3: 'delivered',
+  4: 'read',
+  5: 'read',
+}
+
+async function forwardStatuses(
+  account: string,
+  data: any,
+  webhookUrl: string,
+  webhookSecret: string,
+) {
+  const statuses = (data.updates ?? [])
+    .filter((u: any) => u?.id && STATUS_NAMES[u.status])
+    .map((u: any) => ({
+      id: u.id,
+      status: STATUS_NAMES[u.status],
+      timestamp: `${u.timestamp ?? Math.floor(Date.now() / 1000)}`,
+      recipient_id: `${u.remoteJidAlt || u.remoteJid || ''}`.replace(
+        /@.*$/,
+        '',
+      ),
+    }))
+  if (statuses.length === 0) {
+    return
+  }
+  const postData = JSON.stringify({
+    object: 'whatsapp_business_account',
+    entry: [
+      {
+        id: account,
+        changes: [
+          {
+            field: 'messages',
+            value: {
+              messaging_product: 'whatsapp',
+              metadata: {
+                display_phone_number: account,
+                phone_number_id: account,
+              },
+              statuses,
+            },
+          },
+        ],
+      },
+    ],
+  })
+  const signature = `sha1=${crypto
+    .createHmac('sha1', webhookSecret)
+    .update(postData)
+    .digest('hex')}`
+  await postWithRetry(webhookUrl, postData, {
+    headers: { 'Content-Type': 'application/json', 'X-Hub-Signature': signature },
+  })
 }
 
 async function postWithRetry<T = any>(
