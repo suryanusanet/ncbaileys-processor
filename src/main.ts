@@ -14,6 +14,12 @@ import {
   ARCHIVE_FORWARD_EDITS,
   SEND_ONLY_ACCOUNTS,
 } from './config'
+import {
+  mapMedia,
+  mapQuoted,
+  unavailableNote,
+  unwrapMessage,
+} from './content'
 
 const sc = StringCodec()
 
@@ -106,10 +112,17 @@ async function consumeMessages() {
 
               const isGroupConversation =
                 waMessage.key.remoteJid.endsWith('@g.us')
+              waMessage.message = unwrapMessage(waMessage.message)
               const editedMessage = getEditedMessage(waMessage.message)
+              const note = editedMessage
+                ? null
+                : unavailableNote(waMessage.message)
+              const media = mapMedia(waMessage.message)
 
               if (
                 !editedMessage &&
+                !note &&
+                !media &&
                 !('conversation' in waMessage.message) &&
                 !('extendedTextMessage' in waMessage.message) &&
                 !('locationMessage' in waMessage.message) &&
@@ -118,7 +131,10 @@ async function consumeMessages() {
                 !('videoMessage' in waMessage.message) &&
                 !('documentWithCaptionMessage' in waMessage.message)
               ) {
-                console.log('unknown message')
+                console.log(
+                  'unknown message',
+                  Object.keys(waMessage.message).join(','),
+                )
                 continue
               }
               const waId = !isGroupConversation
@@ -138,6 +154,11 @@ async function consumeMessages() {
                 if (editedMessage && !ARCHIVE_FORWARD_EDITS) {
                   continue
                 }
+                // dikirim dari HP bisnis sendiri, tidak perlu pemberitahuan
+                if (note) {
+                  console.log('skip outgoing message:', note.split('\n')[0])
+                  continue
+                }
                 archiveMessage.id = waMessage.key.id
                 archiveMessage.to = waId
                 const { url, params, headers } = archiveWebhook[account]
@@ -151,6 +172,15 @@ async function consumeMessages() {
                       type: 'text',
                       text: { body: editedMessage.body },
                     },
+                  }
+                } else if (media) {
+                  Object.assign(archiveMessage, media)
+                  const quoted = mapQuoted(waMessage.message)
+                  if (quoted) {
+                    archiveMessage.context = {
+                      from: quoted.from,
+                      message_id: quoted.id,
+                    }
                   }
                 } else if ('conversation' in waMessage.message) {
                   archiveMessage.type = 'text'
@@ -382,6 +412,18 @@ async function consumeMessages() {
                     text: { body: editedMessage.body },
                   },
                 }
+              } else if (note) {
+                Object.assign(wabaMessage.entry[0].changes[0].value.messages[0], {
+                  type: 'text',
+                  text: { body: note },
+                })
+              } else if (media) {
+                const quoted = mapQuoted(waMessage.message)
+                Object.assign(
+                  wabaMessage.entry[0].changes[0].value.messages[0],
+                  media,
+                  quoted ? { context: quoted } : {},
+                )
               } else if ('conversation' in waMessage.message) {
                 wabaMessage.entry[0].changes[0].value.messages[0].type = 'text'
                 wabaMessage.entry[0].changes[0].value.messages[0].text = {

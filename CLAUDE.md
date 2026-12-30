@@ -85,7 +85,9 @@ The `default` key in WABA_WEBHOOK_CONFIG is used if the account isn't explicitly
 - Text (conversation, extendedTextMessage)
 - Location (with name, address, coordinates)
 - Contacts (vCard parsed, TEL + FN fields extracted)
-- Media (image, video, documentWithCaption)
+- Media (image, video, documentWithCaption; audio, sticker, and plain document via `src/content.ts`)
+- Disappearing messages are unwrapped first
+- Known unsupported types, or media without `id` (gateway download failed): incoming ones are forwarded as a text note so agents know to check the phone. System types (reaction, album, HD duplicates, ...) are still skipped
 
 ### Group Detection
 Groups end with `@g.us`. Direct messages end with `@s.whatsapp.net`. Parser handles `remoteJidAlt` fallback for ID extraction.
